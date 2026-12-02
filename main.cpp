@@ -586,6 +586,43 @@ class HowManyItemsAreSmallerThanCurrentNumberSolution1365 {
 
 };
 
+// #### LeetCode1845SeatReservationManager
+class SeatManager {
+public:
+    // min-heap... the value is the seat number.  smallest seat number at the top of the heap.
+    // seat numbers are 1-indexed...
+    std::priority_queue<int, std::vector<int>, std::greater<int>> availableSeats;
+
+public:
+
+    /*
+      Initializes a manager with n seats.
+      All seats are initially available.
+    */
+    SeatManager(int n) {
+        for (int i=0; i<n; i++)
+        {
+            availableSeats.push(i + 1);
+        }
+    }
+
+    /*
+        - Finds the smallest-numbered available seat.
+        - Reserves that seat.
+        - Returns its seat number.
+    */
+    int reserve() {
+        int seatNumber = availableSeats.top();
+        availableSeats.pop();
+        return seatNumber;
+    }
+
+    // - Makes the specified seat available again.
+    void unreserve(int seatNumber) {
+        availableSeats.push(seatNumber);
+    }
+};
+
 
 int main() {
 
