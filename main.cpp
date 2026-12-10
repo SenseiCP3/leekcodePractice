@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <stack>
 #include <queue>
+#include <utility>
+#include <set>
 
 class MergeVectorsSolution {
 public:
@@ -623,6 +625,104 @@ public:
     }
 };
 
+namespace DesignTaskManagerLeet3408 {
+    using Task = std::vector<int>;
+    class TaskManager {
+        public:
+            // O(N log N)
+            TaskManager(const std::vector<Task>& tasks) {
+                for (auto t : tasks) {
+                    add(t[0], t[1], t[2]);
+                }
+            }
+            // O(log N)
+            void add(int userId, int taskId, int priority) {
+                taskMap[taskId] = {userId, priority};
+                pq.push({priority, taskId});
+            }
+            // Updates the priority of an existing task.
+            // O(log N)
+            void edit(int taskId, int newPriority) {
+                // save userId
+                int userId = taskMap[taskId].first;
+                // update taskMap's priority
+                taskMap[taskId] = {userId, newPriority};
+                pq.push({newPriority, taskId});
+            }
+            // O(1) average
+            void rmv(int taskID) {
+                taskMap.erase(taskID);
+            }
+            // returns its userId.
+            int execTop() {
+                while (!pq.empty()) {
+                    auto [priority, taskId] = pq.top();
+                    pq.pop();
+
+                    // check if task still exists
+                    if (taskMap.find(taskId) == taskMap.end()) {
+                        continue; // no op, task no longer there
+                    }
+                    // check if task's current priority matches
+                    // when enqueued
+                    if (taskMap[taskId].second != priority) {
+                        continue;  // whatever enqueued ain't same priority
+                    }
+                    int userId = taskMap[taskId].first;
+                    taskMap.erase(taskId); // free the book keeping.
+                    return userId;
+                }
+                return -1;
+            }
+
+        private:
+            // stores current truth
+            // taskId, <userId, priority>
+            std::unordered_map<int, std::pair<int, int>> taskMap;
+            // stores historical
+            // max heap -- priority, taskId
+            std::priority_queue<std::pair<int, int>> pq;
+    };
+};
+
+namespace DesignEventManagerLeet3885 {
+    // events[i] = [eventIdi, priority​​​​​​​i].
+    class EventManager {
+      public:
+        EventManager(std::vector<std::pair<int, int>> events) {
+            for (auto e : events) {
+                eventIdToPriority_[e.first] = e.second;
+                events_.insert({-(e.second), e.first});
+            }
+        }
+      
+        // Updates the priority of the active event with id eventId to newPriority
+        void updatePriority(int eventId, int newPriority) {
+            eventIdToPriority_[eventId] = newPriority;
+        }
+        // Removes and returns the eventId of the active event with the
+        // highest priority. If multiple active events have the same
+        // priority, return the smallest eventId among them.
+        // If there are no active events, return -1.
+        int pollHighest() {
+            if (events_.empty())
+                return -1;
+            auto activeEvent = events_.begin();
+            int eventId = activeEvent->second;
+            events_.erase(*activeEvent);
+            eventIdToPriority_.erase(eventId);
+            return eventId;
+        }
+
+      private:
+        // eventId to priority
+        std::unordered_map<int, int> eventIdToPriority_;
+        // sorted, smallest to greatest.
+        // priority to eventId
+        std::set<std::pair<int, int>> events_;
+    };
+
+};
 
 int main() {
 
@@ -672,6 +772,42 @@ int main() {
         std::cout << n << " ";
     }
     std::cout << "]\n";
+
+    std::cout << "########## TaskMan" << std::endl;
+    DesignTaskManagerLeet3408::TaskManager tm(
+        {
+            {1, 101, 10},
+            {2, 102, 20},
+            {3, 103, 15}
+        }
+    );
+    tm.add(4, 104, 5);
+    tm.edit(102, 8);
+    std::cout << tm.execTop() << std::endl;
+    tm.rmv(101);
+    tm.add(5, 105, 15);
+    std::cout << tm.execTop() << std::endl;
+
+    std::cout << "############ Event Manager 1" << std::endl;
+    {
+        DesignEventManagerLeet3885::EventManager em(
+            { {5, 7}, {2, 7}, {9, 4} }
+        );
+        std::cout << em.pollHighest() << std::endl;
+        em.updatePriority(9, 7);
+        std::cout << em.pollHighest() << std::endl;
+        std::cout << em.pollHighest() << std::endl;
+    }
+
+    std::cout << "############ Event Manager 2" << std::endl;
+    {
+        DesignEventManagerLeet3885::EventManager em(
+            { {4, 1}, {7, 2} }
+        );
+        std::cout << em.pollHighest() << std::endl;
+        std::cout << em.pollHighest() << std::endl;
+        std::cout << em.pollHighest() << std::endl;
+    }
 
     return 0;
 }
